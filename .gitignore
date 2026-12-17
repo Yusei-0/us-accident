@@ -16,3 +16,8 @@ data/
 models/
 *.joblib
 *.pkl
+
+# Herramientas (pytest/ruff/mlflow)
+.pytest_cache/
+.ruff_cache/
+mlruns/

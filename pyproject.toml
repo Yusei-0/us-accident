@@ -1,7 +1,7 @@
 [project]
 name = "us-accident"
 version = "0.1.0"
-description = "Add your description here"
+description = "Análisis del dataset de accidentes de tráfico en EEUU"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -15,3 +15,32 @@ dependencies = [
     "scikit-learn>=1.7.2",
     "seaborn>=0.13.2",
 ]
+
+# Entry points de consola: se instalan en .venv\Scripts\ y se ejecutan con `uv run`.
+#   uv run us-accident       -> main:main
+#   uv run download-dataset  -> scripts.download_dataset:download_dataset
+[project.scripts]
+us-accident = "main:main"
+download-dataset = "scripts.download_dataset:download_dataset"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# Layout plano: un módulo suelto (main.py) + el paquete scripts/
+[tool.hatch.build.targets.wheel]
+packages = ["main.py", "scripts"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.pytest.ini_options]
+addopts = "-q"
+pythonpath = ["."]
