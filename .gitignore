@@ -10,7 +10,8 @@ wheels/
 .venv
 
 # Data
-data/
+*.parquet
+.cache
 
 # Trained models
 models/
@@ -21,3 +22,6 @@ models/
 .pytest_cache/
 .ruff_cache/
 mlruns/
+
+# DB
+*.duckdb

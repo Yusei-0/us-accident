@@ -5,5 +5,14 @@
     "*.csv": "duckdb.dataFileViewer",
     "*.tsv": "duckdb.dataFileViewer",
     "*.xlsx": "duckdb.dataFileViewer"
-  }
+  },
+  "duckdb.defaultDatabase": "db",
+  "duckdb.databases": [
+    {
+      "alias": "db",
+      "type": "file",
+      "path": "c:\\Users\\acmnh\\work\\AI\\us-accident\\db\\db.duckdb",
+      "attached": false
+    }
+  ]
 }
