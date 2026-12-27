@@ -1,0 +1,6 @@
+[core]
+    remote = hf-bucket
+['remote "hf-bucket"']
+    url = s3://us-accident/dvc-store
+    endpointurl = https://yusei0.s3.hf.co
+    region = us-east-1
