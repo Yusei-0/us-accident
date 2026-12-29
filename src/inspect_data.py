@@ -1,6 +1,7 @@
 import duckdb
 import matplotlib.pyplot as plt
 import numpy as np
+from pathlib import Path
 
 DATA_PATH = "data/raw/data/*.parquet"
 
@@ -420,3 +421,204 @@ plt.show()
 
 
 print("\nAll visualizations generated successfully!")
+
+
+REPORTS_DIR = Path("reports")
+REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+
+SEVERITY_CLASSES = [1, 2, 3, 4]
+
+
+# ------------------------------------------------------------
+# 1. Severity distribution by hour
+# ------------------------------------------------------------
+
+severity_hour_query = f"""
+    WITH parsed AS (
+        SELECT
+            TRY_CAST(Start_Time AS TIMESTAMP) AS start_ts,
+            Severity
+        FROM read_parquet('{DATA_PATH}')
+    )
+    SELECT
+        EXTRACT(HOUR FROM start_ts)::INTEGER AS hour,
+        Severity,
+        COUNT(*) AS total
+    FROM parsed
+    WHERE start_ts IS NOT NULL
+    GROUP BY hour, Severity
+    ORDER BY hour, Severity
+"""
+
+severity_hour = con.execute(
+    severity_hour_query
+).fetchdf()
+
+hour_counts = (
+    severity_hour.pivot(
+        index="hour",
+        columns="Severity",
+        values="total",
+    )
+    .fillna(0)
+    .reindex(columns=SEVERITY_CLASSES, fill_value=0)
+)
+
+hour_percentages = (
+    hour_counts.div(hour_counts.sum(axis=1), axis=0) * 100
+)
+
+
+# Chart 1: Number of accidents by severity and hour
+
+ax = hour_counts.plot(
+    kind="bar",
+    stacked=True,
+    figsize=(14, 6),
+    width=0.8,
+)
+
+ax.set_title("Accident Severity Distribution by Hour")
+ax.set_xlabel("Hour of Day")
+ax.set_ylabel("Number of Accidents")
+ax.set_xticklabels(hour_counts.index, rotation=0)
+ax.legend(title="Severity")
+ax.grid(axis="y", alpha=0.3)
+
+plt.tight_layout()
+plt.savefig(
+    REPORTS_DIR / "severity_by_hour_counts.png",
+    dpi=150,
+)
+plt.show()
+plt.close()
+
+
+# Chart 2: Percentage of severity by hour
+
+ax = hour_percentages.plot(
+    kind="bar",
+    stacked=True,
+    figsize=(14, 6),
+    width=0.8,
+)
+
+ax.set_title("Severity Percentage by Hour")
+ax.set_xlabel("Hour of Day")
+ax.set_ylabel("Percentage of Accidents (%)")
+ax.set_ylim(0, 100)
+ax.set_xticklabels(hour_percentages.index, rotation=0)
+ax.legend(title="Severity")
+ax.grid(axis="y", alpha=0.3)
+
+plt.tight_layout()
+plt.savefig(
+    REPORTS_DIR / "severity_by_hour_percentage.png",
+    dpi=150,
+)
+plt.show()
+plt.close()
+
+
+# ------------------------------------------------------------
+# 2. Severity distribution by month
+# ------------------------------------------------------------
+
+severity_month_query = f"""
+    WITH parsed AS (
+        SELECT
+            TRY_CAST(Start_Time AS TIMESTAMP) AS start_ts,
+            Severity
+        FROM read_parquet('{DATA_PATH}')
+    )
+    SELECT
+        EXTRACT(MONTH FROM start_ts)::INTEGER AS month,
+        Severity,
+        COUNT(*) AS total
+    FROM parsed
+    WHERE start_ts IS NOT NULL
+    GROUP BY month, Severity
+    ORDER BY month, Severity
+"""
+
+severity_month = con.execute(
+    severity_month_query
+).fetchdf()
+
+month_counts = (
+    severity_month.pivot(
+        index="month",
+        columns="Severity",
+        values="total",
+    )
+    .fillna(0)
+    .reindex(
+        index=range(1, 13),
+        columns=SEVERITY_CLASSES,
+        fill_value=0,
+    )
+)
+
+month_percentages = (
+    month_counts.div(month_counts.sum(axis=1), axis=0) * 100
+)
+
+month_names = [
+    "Jan", "Feb", "Mar", "Apr",
+    "May", "Jun", "Jul", "Aug",
+    "Sep", "Oct", "Nov", "Dec",
+]
+
+
+# Chart 3: Number of accidents by severity and month
+
+ax = month_counts.plot(
+    kind="bar",
+    stacked=True,
+    figsize=(12, 6),
+    width=0.8,
+)
+
+ax.set_title("Accident Severity Distribution by Month")
+ax.set_xlabel("Month")
+ax.set_ylabel("Number of Accidents")
+ax.set_xticklabels(month_names, rotation=0)
+ax.legend(title="Severity")
+ax.grid(axis="y", alpha=0.3)
+
+plt.tight_layout()
+plt.savefig(
+    REPORTS_DIR / "severity_by_month_counts.png",
+    dpi=150,
+)
+plt.show()
+plt.close()
+
+
+# Chart 4: Percentage of severity by month
+
+ax = month_percentages.plot(
+    kind="bar",
+    stacked=True,
+    figsize=(12, 6),
+    width=0.8,
+)
+
+ax.set_title("Severity Percentage by Month")
+ax.set_xlabel("Month")
+ax.set_ylabel("Percentage of Accidents (%)")
+ax.set_ylim(0, 100)
+ax.set_xticklabels(month_names, rotation=0)
+ax.legend(title="Severity")
+ax.grid(axis="y", alpha=0.3)
+
+plt.tight_layout()
+plt.savefig(
+    REPORTS_DIR / "severity_by_month_percentage.png",
+    dpi=150,
+)
+plt.show()
+plt.close()
+
+
+print("\nSeverity visualizations generated successfully!")
