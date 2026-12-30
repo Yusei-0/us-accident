@@ -22,6 +22,7 @@ dependencies = [
 [project.scripts]
 us-accident = "main:main"
 download-dataset = "scripts.download_dataset:download_dataset"
+validate-data = "src.validate_data:main"
 
 [dependency-groups]
 dev = [
@@ -34,9 +35,9 @@ dev = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
-# Layout plano: un módulo suelto (main.py) + el paquete scripts/
+# Layout plano: un módulo suelto (main.py) + los paquetes scripts y src
 [tool.hatch.build.targets.wheel]
-packages = ["main.py", "scripts"]
+packages = ["main.py", "scripts", "src"]
 
 [tool.ruff]
 line-length = 88
