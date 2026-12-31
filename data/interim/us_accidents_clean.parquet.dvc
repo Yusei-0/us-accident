@@ -1,0 +1,5 @@
+outs:
+- md5: 3cf651cd6938e8f00a6ea83155330028
+  size: 188196194
+  hash: md5
+  path: us_accidents_clean.parquet

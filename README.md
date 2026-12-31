@@ -13,6 +13,8 @@ uv run us-accident    # llama a main:main
 uv run download-dataset  # descarga el dataset (ver config/dataset.json) en data/raw/
 uv run pytest         # tests
 uv run ruff check .   # lint
+uv run clean-data     # limpieza inicial: 1 Parquet en data/interim/, sin las
+                      # columnas indicadas en src/clean_data.py y sin duplicados
 ```
 
 Para fijar la versión del dataset, pon el SHA completo en
