@@ -22,128 +22,27 @@ from typing import Any
 
 import duckdb
 
+from src.constants import (
+    CATEGORICAL_COLUMNS,
+    COORD_COLUMNS,
+    DATA_GLOB,
+    END_TIME_COLUMN,
+    EXPECTED_COLUMNS,
+    HIGH_CARDINALITY_THRESHOLD,
+    HIGH_NULL_RATIO_THRESHOLD_PCT,
+    ID_COLUMN,
+    NUMERIC_COLUMNS,
+    REASONABLE_RANGES,
+    START_TIME_COLUMN,
+    TARGET_COLUMN,
+    TOP_CATEGORIES,
+    VALID_SEVERITY_VALUES,
+    VALIDATION_REPORT_PATH,
+)
+
 # ---------------------------------------------------------------------------
-# Rutas y constantes
+# Rutas y constantes (definidas en src/constants/)
 # ---------------------------------------------------------------------------
-
-ROOT_DIR = Path(__file__).resolve().parents[1]
-DATA_GLOB = ROOT_DIR / "data" / "raw" / "data" / "*.parquet"
-REPORT_PATH = ROOT_DIR / "reports" / "data_validation.md"
-TOP_CATEGORIES = 10  # categorías más frecuentes por variable categórica
-
-# Columnas que deben existir en el dataset (esquema esperado).
-EXPECTED_COLUMNS: list[str] = [
-    "ID",
-    "Source",
-    "Severity",
-    "Start_Time",
-    "End_Time",
-    "Start_Lat",
-    "Start_Lng",
-    "End_Lat",
-    "End_Lng",
-    "Distance(mi)",
-    "Description",
-    "Street",
-    "City",
-    "County",
-    "State",
-    "Zipcode",
-    "Country",
-    "Timezone",
-    "Airport_Code",
-    "Weather_Timestamp",
-    "Temperature(F)",
-    "Wind_Chill(F)",
-    "Humidity(%)",
-    "Pressure(in)",
-    "Visibility(mi)",
-    "Wind_Direction",
-    "Wind_Speed(mph)",
-    "Precipitation(in)",
-    "Weather_Condition",
-    "Amenity",
-    "Bump",
-    "Crossing",
-    "Give_Way",
-    "Junction",
-    "No_Exit",
-    "Railway",
-    "Roundabout",
-    "Station",
-    "Stop",
-    "Traffic_Calming",
-    "Traffic_Signal",
-    "Turning_Loop",
-    "Sunrise_Sunset",
-    "Civil_Twilight",
-    "Nautical_Twilight",
-    "Astronomical_Twilight",
-]
-
-TARGET_COLUMN = "Severity"
-VALID_SEVERITY_VALUES: set[int] = {1, 2, 3, 4}
-ID_COLUMN = "ID"
-
-# Columnas numéricas a resumir. Los rangos razonables se usan SOLO para marcar
-# valores sospechosos en el informe: nunca se eliminan ni se corrigen.
-NUMERIC_COLUMNS: list[str] = [
-    "Temperature(F)",
-    "Wind_Chill(F)",
-    "Humidity(%)",
-    "Pressure(in)",
-    "Visibility(mi)",
-    "Wind_Speed(mph)",
-    "Precipitation(in)",
-    "Distance(mi)",
-    "Start_Lat",
-    "Start_Lng",
-    "End_Lat",
-    "End_Lng",
-]
-
-# Rangos razonables (checks de cordura). `None` = sin cota en ese extremo.
-REASONABLE_RANGES: dict[str, tuple[float | None, float | None]] = {
-    "Temperature(F)": (-80.0, 140.0),
-    "Wind_Chill(F)": (-120.0, 100.0),
-    "Humidity(%)": (0.0, 100.0),
-    "Pressure(in)": (25.0, 35.0),
-    "Visibility(mi)": (0.0, 100.0),
-    "Wind_Speed(mph)": (0.0, 250.0),
-    "Precipitation(in)": (0.0, 50.0),
-    "Distance(mi)": (0.0, None),
-    "Start_Lat": (-90.0, 90.0),
-    "Start_Lng": (-180.0, 180.0),
-    "End_Lat": (-90.0, 90.0),
-    "End_Lng": (-180.0, 180.0),
-}
-
-COORD_COLUMNS: dict[str, tuple[float, float]] = {
-    "Start_Lat": (-90.0, 90.0),
-    "End_Lat": (-90.0, 90.0),
-    "Start_Lng": (-180.0, 180.0),
-    "End_Lng": (-180.0, 180.0),
-}
-
-START_TIME_COLUMN = "Start_Time"
-END_TIME_COLUMN = "End_Time"
-
-CATEGORICAL_COLUMNS: list[str] = [
-    "City",
-    "Street",
-    "State",
-    "Source",
-    "Weather_Condition",
-    "Wind_Direction",
-    "Airport_Code",
-    "Zipcode",
-]
-
-# Umbral orientativo para marcar una columna categórica como "alta cardinalidad".
-HIGH_CARDINALITY_THRESHOLD = 1000
-
-# Umbral orientativo para marcar una columna con nulos como "elevada proporción".
-HIGH_NULL_RATIO_THRESHOLD_PCT = 50.0
 
 logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
 log = logging.getLogger(__name__)
@@ -1144,7 +1043,9 @@ def write_report(report: ValidationReport, path: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def run_validation(data_glob: Path = DATA_GLOB, report_path: Path = REPORT_PATH) -> ValidationReport:
+def run_validation(
+    data_glob: Path = DATA_GLOB, report_path: Path = VALIDATION_REPORT_PATH
+) -> ValidationReport:
     """Ejecuta todas las comprobaciones (A–I) y genera el informe."""
     log_progress(f"Dataset: {data_glob}")
     files = discover_files(data_glob)

@@ -14,7 +14,8 @@ uv run download-dataset  # descarga el dataset (ver config/dataset.json) en data
 uv run pytest         # tests
 uv run ruff check .   # lint
 uv run clean-data     # limpieza inicial: 1 Parquet en data/interim/, sin las
-                      # columnas indicadas en src/clean_data.py y sin duplicados
+                      # columnas indicadas en src/constants/columns.py y sin duplicados
+uv run split-data     # split cronológico 70/15/15 (sin barajar) en data/processed/
 ```
 
 Para fijar la versión del dataset, pon el SHA completo en

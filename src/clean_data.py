@@ -3,7 +3,7 @@
 Lee todos los Parquet de data/raw/data/*.parquet con DuckDB y escribe un
 único archivo limpio en data/interim/us_accidents_clean.parquet:
 
-- Elimina las columnas indicadas en COLUMNS_TO_DROP.
+- Elimina las columnas indicadas en DROPPED_COLUMNS.
 - Revisa registros duplicados y elimina las filas idénticas en las
   columnas conservadas (SELECT DISTINCT), informando de los conteos
   antes y después. Los nulos, los valores fuera de rango y el resto de
@@ -25,69 +25,17 @@ from pathlib import Path
 
 import duckdb
 
+from src.constants import (
+    CLEAN_COLUMNS,
+    CLEAN_DATASET_PATH,
+    DATA_GLOB,
+    DROPPED_COLUMNS,
+    ID_COLUMN,
+)
+
 # ---------------------------------------------------------------------------
-# Rutas y constantes
+# Rutas y constantes (definidas en src/constants/)
 # ---------------------------------------------------------------------------
-
-ROOT_DIR = Path(__file__).resolve().parents[1]
-DATA_GLOB = ROOT_DIR / "data" / "raw" / "data" / "*.parquet"
-OUTPUT_PATH = ROOT_DIR / "data" / "interim" / "us_accidents_clean.parquet"
-
-# Columnas a eliminar (nombres exactos del dataset).
-COLUMNS_TO_DROP: list[str] = [
-    "ID",
-    "Source",
-    "End_Time",
-    "End_Lat",
-    "End_Lng",
-    "Description",
-    "Street",
-    "City",
-    "County",
-    "State",
-    "Zipcode",
-    "Country",
-    "Timezone",
-    "Airport_Code",
-    "Weather_Timestamp",
-    "Wind_Chill(F)",
-    "Turning_Loop",
-]
-
-# Columnas que se conservan, en este orden (29 columnas).
-KEEP_COLUMNS: list[str] = [
-    "Severity",
-    "Start_Time",
-    "Start_Lat",
-    "Start_Lng",
-    "Distance(mi)",
-    "Temperature(F)",
-    "Humidity(%)",
-    "Pressure(in)",
-    "Visibility(mi)",
-    "Wind_Direction",
-    "Wind_Speed(mph)",
-    "Precipitation(in)",
-    "Weather_Condition",
-    "Amenity",
-    "Bump",
-    "Crossing",
-    "Give_Way",
-    "Junction",
-    "No_Exit",
-    "Railway",
-    "Roundabout",
-    "Station",
-    "Stop",
-    "Traffic_Calming",
-    "Traffic_Signal",
-    "Sunrise_Sunset",
-    "Civil_Twilight",
-    "Nautical_Twilight",
-    "Astronomical_Twilight",
-]
-
-ID_COLUMN = "ID"  # se usa para el conteo de duplicados antes de eliminarla
 
 logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
 log = logging.getLogger(__name__)
@@ -169,7 +117,7 @@ def get_schema(
 def validate_expected_columns(schema: list[tuple[str, str]]) -> None:
     """Comprueba que existan las columnas a conservar y a eliminar."""
     present = {name for name, _ in schema}
-    expected = set(KEEP_COLUMNS) | set(COLUMNS_TO_DROP)
+    expected = set(CLEAN_COLUMNS) | set(DROPPED_COLUMNS)
     missing = sorted(expected - present)
     if missing:
         raise RuntimeError(
@@ -207,7 +155,7 @@ def check_duplicates(
         "Contando filas idénticas en las columnas conservadas "
         "(SELECT DISTINCT, puede tardar)..."
     )
-    keep_expr = ", ".join(q(col) for col in KEEP_COLUMNS)
+    keep_expr = ", ".join(q(col) for col in CLEAN_COLUMNS)
     distinct_rows = read_one(
         con, f"SELECT COUNT(*) FROM (SELECT DISTINCT {keep_expr} FROM {source})"
     )
@@ -247,7 +195,7 @@ def write_clean_parquet(
     if tmp_path.exists():
         tmp_path.unlink()
 
-    keep_expr = ", ".join(q(col) for col in KEEP_COLUMNS)
+    keep_expr = ", ".join(q(col) for col in CLEAN_COLUMNS)
     sql = (
         f"COPY (SELECT DISTINCT {keep_expr} FROM {source}) "
         f"TO '{sql_path(tmp_path)}' (FORMAT PARQUET, COMPRESSION ZSTD)"
@@ -268,13 +216,13 @@ def verify_output(
     schema = get_schema(con, source)
     columns = [name for name, _ in schema]
 
-    leaked = [c for c in COLUMNS_TO_DROP if c in columns]
+    leaked = [c for c in DROPPED_COLUMNS if c in columns]
     if leaked:
         raise RuntimeError(
             "La salida contiene columnas que debían eliminarse: "
             + ", ".join(leaked)
         )
-    if columns != KEEP_COLUMNS:
+    if columns != CLEAN_COLUMNS:
         raise RuntimeError(
             "Las columnas de salida no coinciden con las conservadas esperadas."
         )
@@ -291,7 +239,7 @@ def verify_output(
 
 
 def run_cleaning(
-    data_glob: Path = DATA_GLOB, output_path: Path = OUTPUT_PATH
+    data_glob: Path = DATA_GLOB, output_path: Path = CLEAN_DATASET_PATH
 ) -> CleanResult:
     """Ejecuta la limpieza completa y devuelve un resumen."""
     log_progress(f"Dataset de entrada: {data_glob}")
@@ -306,8 +254,8 @@ def run_cleaning(
         total_rows = read_one(con, f"SELECT COUNT(*) FROM {source}")
         log_progress(
             f"Entrada: {fmt_int(total_rows)} registros, "
-            f"{len(schema)} columnas -> se conservan {len(KEEP_COLUMNS)}, "
-            f"se eliminan {len(COLUMNS_TO_DROP)}"
+            f"{len(schema)} columnas -> se conservan {len(CLEAN_COLUMNS)}, "
+            f"se eliminan {len(DROPPED_COLUMNS)}"
         )
 
         duplicates = check_duplicates(con, source, schema, total_rows)
@@ -350,7 +298,7 @@ def main() -> int:
         f"{fmt_int(result.duplicates.duplicate_rows_kept_cols)}"
     )
     log_progress(f"  Registros de salida:      {fmt_int(result.rows_out)}")
-    log_progress(f"  Columnas de salida:       {len(KEEP_COLUMNS)}")
+    log_progress(f"  Columnas de salida:       {len(CLEAN_COLUMNS)}")
     log_progress(f"  Archivo generado:         {result.output_path}")
     return 0
 

@@ -24,6 +24,7 @@ us-accident = "main:main"
 download-dataset = "scripts.download_dataset:download_dataset"
 validate-data = "src.validate_data:main"
 clean-data = "src.clean_data:main"
+split-data = "src.split_data:main"
 
 [dependency-groups]
 dev = [
