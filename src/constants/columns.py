@@ -114,6 +114,19 @@ CLEAN_COLUMNS: list[str] = [
     *SOLAR_PHASE_COLUMNS,
 ]
 
+# Numéricas que sobreviven a la limpieza (sin Wind_Chill(F) ni End_*).
+CLEAN_NUMERIC_COLUMNS: list[str] = [
+    "Distance(mi)",
+    "Temperature(F)",
+    "Humidity(%)",
+    "Pressure(in)",
+    "Visibility(mi)",
+    "Wind_Speed(mph)",
+    "Precipitation(in)",
+    "Start_Lat",
+    "Start_Lng",
+]
+
 TARGET_COLUMN: str = "Severity"
 VALID_SEVERITY_VALUES: set[int] = {1, 2, 3, 4}
 ID_COLUMN: str = "ID"

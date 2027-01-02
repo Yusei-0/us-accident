@@ -1,9 +1,23 @@
+"""EDA rápido del dataset crudo (data/raw/data/*.parquet).
+
+Genera los gráficos en reports/inspect_raw/ (separados del EDA del
+dataset procesado, que va a reports/inspect_processed/).
+
+Uso (desde la raíz del proyecto):
+
+    uv run python src/inspect/inspect_data.py
+"""
+
 import duckdb
 import matplotlib.pyplot as plt
-import numpy as np
-from pathlib import Path
 
-DATA_PATH = "data/raw/data/*.parquet"
+from src.constants import DATA_GLOB, INSPECT_RAW_REPORTS_DIR
+
+DATA_PATH = DATA_GLOB.as_posix()
+
+# Carpeta propia del EDA general (no se mezcla con el procesado).
+REPORTS_DIR = INSPECT_RAW_REPORTS_DIR
+REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
 con = duckdb.connect()
 
@@ -282,7 +296,7 @@ for i, value in enumerate(severity["total"]):
     plt.text(i, value, f"{value:,}", ha="center", va="bottom")
 
 plt.tight_layout()
-plt.savefig("reports/severity_distribution.png", dpi=150)
+plt.savefig(REPORTS_DIR / "severity_distribution.png", dpi=150)
 plt.show()
 
 
@@ -305,7 +319,7 @@ plt.ylabel("Feature")
 plt.grid(axis="x", alpha=0.3)
 
 plt.tight_layout()
-plt.savefig("reports/missing_values.png", dpi=150)
+plt.savefig(REPORTS_DIR / "missing_values.png", dpi=150)
 plt.show()
 
 
@@ -325,7 +339,7 @@ plt.xticks(range(24))
 plt.grid(alpha=0.3)
 
 plt.tight_layout()
-plt.savefig("reports/accidents_by_hour.png", dpi=150)
+plt.savefig(REPORTS_DIR / "accidents_by_hour.png", dpi=150)
 plt.show()
 
 
@@ -350,7 +364,7 @@ plt.xticks(range(1, 13), month_names)
 plt.grid(axis="y", alpha=0.3)
 
 plt.tight_layout()
-plt.savefig("reports/accidents_by_month.png", dpi=150)
+plt.savefig(REPORTS_DIR / "accidents_by_month.png", dpi=150)
 plt.show()
 
 
@@ -378,7 +392,7 @@ for ax, column in zip(axes.flat, numeric_columns):
 plt.suptitle("Numerical Features Distributions", fontsize=15)
 plt.tight_layout()
 
-plt.savefig("reports/numeric_distributions.png", dpi=150)
+plt.savefig(REPORTS_DIR / "numeric_distributions.png", dpi=150)
 plt.show()
 
 
@@ -416,15 +430,14 @@ for i in range(len(numeric_columns)):
 ax.set_title("Correlation Matrix - Numerical Features")
 
 plt.tight_layout()
-plt.savefig("reports/numeric_correlation.png", dpi=150)
+plt.savefig(REPORTS_DIR / "numeric_correlation.png", dpi=150)
 plt.show()
 
 
 print("\nAll visualizations generated successfully!")
 
 
-REPORTS_DIR = Path("reports")
-REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+# REPORTS_DIR ya apunta a reports/inspect_raw/ (definido arriba desde constants).
 
 SEVERITY_CLASSES = [1, 2, 3, 4]
 
